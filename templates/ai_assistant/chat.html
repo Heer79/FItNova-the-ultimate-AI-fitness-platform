@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}AI Coach | FitNova{% endblock %}
+{% block page_title %}AI Fitness Coach{% endblock %}
+{% block page_subtitle %}Powered by Google Gemini &bull; Expert fitness advice instantly{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    <div class="glass-card chat-wrapper">
+
+        <!-- Chat Header -->
+        <div class="chat-header">
+            <div class="chat-header-left">
+                <div class="avatar" style="background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <h2 style="font-size: 1rem; margin: 0;">FitNova AI Coach</h2>
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.2rem;">
+                        <div class="online-dot"></div>
+                        <span style="font-size: 0.78rem; color: var(--text-secondary);">Online &bull; Expert Fitness Knowledge</span>
+                    </div>
+                </div>
+            </div>
+            <a href="{% url 'ai_assistant:clear' %}" class="btn btn-icon btn-sm" title="Clear conversation">
+                <i class="fa-solid fa-rotate-right"></i>
+            </a>
+        </div>
+
+        <!-- Chat Messages -->
+        <div class="chat-messages" id="chat-container">
+            <!-- Welcome message -->
+            <div class="chat-bubble bot">
+                👋 Hey there! I'm your <strong>FitNova AI Coach</strong>. I can help you with:<br><br>
+                🏋️ <strong>Workout plans</strong> for any muscle group<br>
+                🥗 <strong>Nutrition advice</strong> and meal planning<br>
+                💊 <strong>Supplements</strong> — what works and what doesn't<br>
+                🔥 <strong>Fat loss</strong> and muscle gain strategies<br><br>
+                What's on your mind today?
+            </div>
+
+            {% for msg in chat_history %}
+                <div class="chat-bubble {{ msg.sender }}">{{ msg.text }}</div>
+            {% endfor %}
+        </div>
+
+        <!-- Chat Input -->
+        <div class="chat-input-area">
+            <form method="POST" action="{% url 'ai_assistant:chat' %}" class="chat-input-form">
+                {% csrf_token %}
+                <input type="text" name="message" id="chat-input" class="chat-input"
+                    placeholder="Ask me about workouts, nutrition, or supplements..."
+                    required autocomplete="off">
+                <button type="submit" class="chat-send-btn" title="Send">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+
+    </div>
+
+    <!-- Suggested Questions -->
+    <div class="glass-card full-card">
+        <h2 class="card-title"><i class="fa-solid fa-lightbulb"></i> Suggested Questions</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+            {% for q in suggested_questions %}
+            <button class="btn btn-secondary btn-sm suggest-btn" data-q="{{ q }}">{{ q }}</button>
+            {% empty %}
+            <button class="btn btn-secondary btn-sm suggest-btn" data-q="How do I build bigger biceps?">How do I build bigger biceps?</button>
+            <button class="btn btn-secondary btn-sm suggest-btn" data-q="What should I eat to lose fat?">What should I eat to lose fat?</button>
+            <button class="btn btn-secondary btn-sm suggest-btn" data-q="Is creatine safe to take?">Is creatine safe to take?</button>
+            <button class="btn btn-secondary btn-sm suggest-btn" data-q="Best workout split for beginners?">Best workout split for beginners?</button>
+            <button class="btn btn-secondary btn-sm suggest-btn" data-q="How many calories should I eat?">How many calories should I eat?</button>
+            <button class="btn btn-secondary btn-sm suggest-btn" data-q="How do I get a six pack?">How do I get a six pack?</button>
+            <button class="btn btn-secondary btn-sm suggest-btn" data-q="What is progressive overload?">What is progressive overload?</button>
+            <button class="btn btn-secondary btn-sm suggest-btn" data-q="How much protein do I need per day?">How much protein do I need?</button>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const chatContainer = document.getElementById('chat-container');
+    if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight;
+
+    // Suggested question buttons
+    document.querySelectorAll('.suggest-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('chat-input').value = this.dataset.q;
+            document.getElementById('chat-input').focus();
+        });
+    });
+</script>
+{% endblock %}

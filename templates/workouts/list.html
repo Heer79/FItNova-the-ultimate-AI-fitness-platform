@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% block title %}Workouts | FitNova{% endblock %}
+{% block page_title %}Workouts{% endblock %}
+{% block page_subtitle %}Log and track every training session{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+
+    <!-- Add Workout Form -->
+    <div class="glass-card full-card">
+        <h2 class="card-title"><i class="fa-solid fa-plus"></i> Log New Workout</h2>
+        <form method="POST" action="{% url 'workouts:list' %}" class="form-grid">
+            {% csrf_token %}
+            <div class="form-group" style="flex: 2; min-width: 180px;">
+                <label>Workout Type</label>
+                <select name="workout_type" id="workout_type" class="form-control">
+                    <option value="RUN">🏃 Running</option>
+                    <option value="LIFT">🏋️ Weightlifting</option>
+                    <option value="CYCLE">🚴 Cycling</option>
+                    <option value="SWIM">🏊 Swimming</option>
+                    <option value="YOGA">🧘 Yoga</option>
+                    <option value="OTHER">⚡ Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Duration (mins)</label>
+                <input type="number" name="duration_minutes" id="duration_minutes" min="1" required class="form-control" placeholder="e.g. 45">
+            </div>
+            <div class="form-group">
+                <label>Calories Burned</label>
+                <input type="number" name="calories_burned" id="calories_burned" min="1" required class="form-control" placeholder="Auto-calculated">
+            </div>
+            <div style="display: flex; align-items: flex-end;">
+                <button type="submit" class="btn btn-primary" style="height: 46px;"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+            </div>
+        </form>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.85rem;">
+            <i class="fa-solid fa-circle-info" style="color: var(--accent-primary);"></i>
+            Calories are auto-calculated using MET values. You can adjust manually.
+        </p>
+    </div>
+
+    <!-- Workout History Table -->
+    <div class="glass-card full-card">
+        <h2 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Workout History</h2>
+        {% if workouts %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Duration</th>
+                    <th>Calories</th>
+                    <th style="text-align:right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for w in workouts %}
+                <tr>
+                    <td class="td-muted">{{ w.date|date:"M d, Y" }}</td>
+                    <td class="td-primary">
+                        {% if w.workout_type == 'RUN' %}🏃{% elif w.workout_type == 'LIFT' %}🏋️{% elif w.workout_type == 'CYCLE' %}🚴{% elif w.workout_type == 'SWIM' %}🏊{% elif w.workout_type == 'YOGA' %}🧘{% else %}⚡{% endif %}
+                        {{ w.get_workout_type_display }}
+                    </td>
+                    <td>{{ w.duration_minutes }} <span style="color:var(--text-muted);">min</span></td>
+                    <td class="td-accent">{{ w.calories_burned }} kcal</td>
+                    <td style="text-align:right;">
+                        <form method="POST" action="{% url 'workouts:delete' w.pk %}" style="display:inline;" onsubmit="return confirm('Delete this workout?')">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-icon btn-sm" title="Delete"><i class="fa-solid fa-trash" style="color: var(--accent-danger);"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="fa-solid fa-dumbbell"></i>
+            <h3>No Workouts Yet</h3>
+            <p>Log your first session using the form above and start building your streak!</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const typeSelect = document.getElementById('workout_type');
+    const durationInput = document.getElementById('duration_minutes');
+    const caloriesInput = document.getElementById('calories_burned');
+
+    const metValues = { 'RUN': 9.8, 'LIFT': 6.0, 'CYCLE': 7.5, 'SWIM': 5.8, 'YOGA': 2.5, 'OTHER': 5.0 };
+    const userWeightKg = 70;
+
+    function calculateCalories() {
+        const type = typeSelect.value;
+        const duration = parseFloat(durationInput.value);
+        if (duration > 0 && metValues[type]) {
+            caloriesInput.value = Math.round(metValues[type] * userWeightKg * (duration / 60));
+        } else { caloriesInput.value = ''; }
+    }
+
+    typeSelect.addEventListener('change', calculateCalories);
+    durationInput.addEventListener('input', calculateCalories);
+});
+</script>
+{% endblock %}

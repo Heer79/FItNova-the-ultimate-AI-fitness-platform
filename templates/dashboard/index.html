@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | FitNova{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Here's your fitness overview, {{ request.user.username }}!{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+
+    <!-- Stat: Calories Burned -->
+    <div class="glass-card stat-card">
+        <div class="stat-header">
+            <div class="stat-label">Calories Burned</div>
+            <div class="stat-icon icon-orange"><i class="fa-solid fa-fire"></i></div>
+        </div>
+        <div class="stat-value">{{ total_calories_burned|default:"0" }} <span>kcal</span></div>
+        <div class="stat-trend trend-up"><i class="fa-solid fa-arrow-trend-up"></i> Lifetime total</div>
+    </div>
+
+    <!-- Stat: Active Time -->
+    <div class="glass-card stat-card">
+        <div class="stat-header">
+            <div class="stat-label">Active Time</div>
+            <div class="stat-icon icon-green"><i class="fa-solid fa-stopwatch"></i></div>
+        </div>
+        <div class="stat-value">{{ total_duration|default:"0" }} <span>min</span></div>
+        <div class="stat-trend trend-up"><i class="fa-solid fa-arrow-trend-up"></i> Total minutes</div>
+    </div>
+
+    <!-- Stat: Workouts -->
+    <div class="glass-card stat-card">
+        <div class="stat-header">
+            <div class="stat-label">Total Workouts</div>
+            <div class="stat-icon icon-purple"><i class="fa-solid fa-dumbbell"></i></div>
+        </div>
+        <div class="stat-value">{{ total_workouts|default:"0" }}</div>
+        <div class="stat-trend trend-neutral"><i class="fa-solid fa-check"></i> Sessions logged</div>
+    </div>
+
+    <!-- Stat: Calories Eaten -->
+    <div class="glass-card stat-card">
+        <div class="stat-header">
+            <div class="stat-label">Calories Eaten</div>
+            <div class="stat-icon icon-red"><i class="fa-solid fa-utensils"></i></div>
+        </div>
+        <div class="stat-value">{{ total_calories_eaten|default:"0" }} <span>kcal</span></div>
+        <div class="stat-trend trend-down"><i class="fa-solid fa-chart-pie"></i> Lifetime total</div>
+    </div>
+
+    <!-- Main Chart -->
+    <div class="glass-card chart-card">
+        <h2 class="card-title"><i class="fa-solid fa-chart-bar"></i> 7-Day Activity Overview</h2>
+        <div style="height: 260px; width: 100%;">
+            <canvas id="activityChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Activity Feed -->
+    <div class="glass-card activity-card">
+        <h2 class="card-title"><i class="fa-solid fa-bolt"></i> Recent Activity</h2>
+        <div class="activity-list">
+            {% for item in recent_activity %}
+                {% if item.duration_minutes %}
+                <div class="activity-item">
+                    <div class="activity-icon icon-purple"><i class="fa-solid fa-person-running"></i></div>
+                    <div class="activity-details">
+                        <div class="activity-title">{{ item.get_workout_type_display }} Workout</div>
+                        <div class="activity-time">{{ item.date|date:"M d" }} &bull; {{ item.duration_minutes }}m &bull; {{ item.calories_burned }} kcal</div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="activity-item">
+                    <div class="activity-icon icon-green"><i class="fa-solid fa-utensils"></i></div>
+                    <div class="activity-details">
+                        <div class="activity-title">{{ item.name }}</div>
+                        <div class="activity-time">{{ item.date|date:"M d" }} &bull; {{ item.calories }} kcal</div>
+                    </div>
+                </div>
+                {% endif %}
+            {% empty %}
+                <div class="empty-state" style="padding: 2rem 1rem;">
+                    <i class="fa-solid fa-dumbbell"></i>
+                    <h3>No Activity Yet</h3>
+                    <p>Log your first workout or meal to get started!</p>
+                </div>
+            {% endfor %}
+        </div>
+        {% if recent_activity %}
+        <div style="margin-top: 1.5rem;">
+            <a href="{% url 'workouts:list' %}" class="btn btn-secondary" style="width:100%; justify-content: center;">View All Workouts</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="glass-card full-card" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+        <div>
+            <h3 style="font-size: 1rem; margin-bottom: 0.25rem;">Quick Actions</h3>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">Jump straight into tracking</p>
+        </div>
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <a href="{% url 'workouts:list' %}" class="btn btn-secondary"><i class="fa-solid fa-dumbbell"></i> Log Workout</a>
+            <a href="{% url 'nutrition:list' %}" class="btn btn-secondary"><i class="fa-solid fa-utensils"></i> Add Meal</a>
+            <a href="{% url 'goals:list' %}" class="btn btn-secondary"><i class="fa-solid fa-bullseye"></i> Set Goal</a>
+            <a href="{% url 'ai_assistant:chat' %}" class="btn btn-primary"><i class="fa-solid fa-robot"></i> Ask AI Coach</a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const ctx = document.getElementById('activityChart').getContext('2d');
+    const labels = JSON.parse('{{ chart_labels|escapejs }}');
+    const burnedData = JSON.parse('{{ chart_burned|escapejs }}');
+    const eatenData = JSON.parse('{{ chart_eaten|escapejs }}');
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Calories Burned',
+                    data: burnedData,
+                    backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                    borderRadius: 6,
+                    borderSkipped: false,
+                },
+                {
+                    label: 'Calories Eaten',
+                    data: eatenData,
+                    backgroundColor: 'rgba(239, 68, 68, 0.65)',
+                    borderRadius: 6,
+                    borderSkipped: false,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(255,255,255,0.04)' },
+                    ticks: { color: '#64748b', font: { family: 'Inter' } },
+                    border: { display: false }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { color: '#64748b', font: { family: 'Inter' } },
+                    border: { display: false }
+                }
+            },
+            plugins: {
+                legend: {
+                    labels: { color: '#94a3b8', font: { family: 'Inter', size: 12 }, boxWidth: 12, borderRadius: 4 }
+                },
+                tooltip: {
+                    backgroundColor: '#1e293b',
+                    borderColor: 'rgba(255,255,255,0.08)',
+                    borderWidth: 1,
+                    titleColor: '#f1f5f9',
+                    bodyColor: '#94a3b8',
+                    padding: 12,
+                    cornerRadius: 8,
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

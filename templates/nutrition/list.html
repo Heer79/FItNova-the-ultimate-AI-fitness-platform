@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}Nutrition | FitNova{% endblock %}
+{% block page_title %}Nutrition{% endblock %}
+{% block page_subtitle %}Track your meals and hit your macro targets{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+
+    <!-- Macro Summary -->
+    {% if meals %}
+    <div class="glass-card stat-card" style="grid-column: span 3;">
+        <div class="stat-header"><div class="stat-label">Total Calories</div><div class="stat-icon icon-orange"><i class="fa-solid fa-fire"></i></div></div>
+        <div class="stat-value">{% with total=0 %}{% for m in meals %}{% endfor %}{{ meals|length }}{% endwith %}</div>
+        <div class="stat-trend trend-neutral">Meals logged</div>
+    </div>
+    {% endif %}
+
+    <!-- Add Meal Form -->
+    <div class="glass-card full-card">
+        <h2 class="card-title"><i class="fa-solid fa-plus"></i> Log a Meal</h2>
+        <form method="POST" action="{% url 'nutrition:list' %}" class="form-grid">
+            {% csrf_token %}
+            <div class="form-group" style="flex: 3; min-width: 200px;">
+                <label>Meal Name</label>
+                <input type="text" name="name" required class="form-control" placeholder="e.g. Grilled Chicken & Rice">
+            </div>
+            <div class="form-group">
+                <label>Calories (kcal)</label>
+                <input type="number" name="calories" required min="0" class="form-control" placeholder="500">
+            </div>
+            <div class="form-group">
+                <label>Protein (g)</label>
+                <input type="number" step="0.1" name="protein" min="0" class="form-control" placeholder="30">
+            </div>
+            <div class="form-group">
+                <label>Carbs (g)</label>
+                <input type="number" step="0.1" name="carbs" min="0" class="form-control" placeholder="60">
+            </div>
+            <div class="form-group">
+                <label>Fat (g)</label>
+                <input type="number" step="0.1" name="fat" min="0" class="form-control" placeholder="10">
+            </div>
+            <div style="display: flex; align-items: flex-end;">
+                <button type="submit" class="btn btn-primary" style="height: 46px;"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Meal History Table -->
+    <div class="glass-card full-card">
+        <h2 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Meal History</h2>
+        {% if meals %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Meal</th>
+                    <th>Calories</th>
+                    <th>Protein</th>
+                    <th>Carbs</th>
+                    <th>Fat</th>
+                    <th style="text-align:right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in meals %}
+                <tr>
+                    <td class="td-muted">{{ m.date|date:"M d, Y" }}</td>
+                    <td class="td-primary">{{ m.name }}</td>
+                    <td class="td-accent">{{ m.calories }} kcal</td>
+                    <td><span class="badge badge-green">{{ m.protein }}g P</span></td>
+                    <td><span class="badge badge-orange">{{ m.carbs }}g C</span></td>
+                    <td><span class="badge badge-purple">{{ m.fat }}g F</span></td>
+                    <td style="text-align:right;">
+                        <form method="POST" action="{% url 'nutrition:delete' m.pk %}" style="display:inline;" onsubmit="return confirm('Delete this meal?')">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-icon btn-sm" title="Delete"><i class="fa-solid fa-trash" style="color: var(--accent-danger);"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <i class="fa-solid fa-apple-whole"></i>
+            <h3>No Meals Logged Yet</h3>
+            <p>Add your first meal using the form above to start tracking your nutrition!</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

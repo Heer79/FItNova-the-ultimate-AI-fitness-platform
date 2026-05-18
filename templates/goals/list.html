@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Goals | FitNova{% endblock %}
+{% block page_title %}Goals{% endblock %}
+{% block page_subtitle %}Set targets and track your progress{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+
+    <!-- New Goal Form -->
+    <div class="glass-card full-card">
+        <h2 class="card-title"><i class="fa-solid fa-plus"></i> Set a New Goal</h2>
+        <form method="POST" action="{% url 'goals:list' %}" class="form-grid">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create">
+            <div class="form-group" style="flex: 3; min-width: 200px;">
+                <label>Goal Title</label>
+                <input type="text" list="goal-titles" name="title" required class="form-control" placeholder="e.g. Lose 5kg">
+                <datalist id="goal-titles">
+                    <option value="Lose Weight">
+                    <option value="Gain Muscle">
+                    <option value="Run a 5K">
+                    <option value="Burn 10,000 kcal">
+                    <option value="Lift 100kg">
+                    <option value="Complete 30 Workouts">
+                </datalist>
+            </div>
+            <div class="form-group">
+                <label>Target Value</label>
+                <input type="number" step="0.1" name="target_value" required class="form-control" placeholder="10">
+            </div>
+            <div class="form-group">
+                <label>Unit</label>
+                <select name="unit" required class="form-control">
+                    <option value="kgs">kgs</option>
+                    <option value="lbs">lbs</option>
+                    <option value="km">km</option>
+                    <option value="miles">miles</option>
+                    <option value="kcal">kcal</option>
+                    <option value="reps">reps</option>
+                    <option value="workouts">workouts</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Deadline (Optional)</label>
+                <input type="date" name="deadline" class="form-control">
+            </div>
+            <div style="display: flex; align-items: flex-end;">
+                <button type="submit" class="btn btn-primary" style="height: 46px;"><i class="fa-solid fa-bullseye"></i> Add Goal</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Goals Grid -->
+    <div class="goals-grid">
+        {% for goal in goals %}
+        <div class="glass-card goal-card">
+            <!-- Delete button -->
+            <form method="POST" action="{% url 'goals:list' %}" class="delete-btn" onsubmit="return confirm('Delete this goal?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="goal_id" value="{{ goal.id }}">
+                <button type="submit" class="btn btn-icon btn-sm"><i class="fa-solid fa-trash" style="color: var(--accent-danger);"></i></button>
+            </form>
+
+            <div style="margin-bottom: 0.5rem;">
+                {% if goal.is_completed %}
+                    <span class="badge badge-green"><i class="fa-solid fa-trophy"></i> Completed</span>
+                {% else %}
+                    <span class="badge badge-purple"><i class="fa-solid fa-spinner"></i> In Progress</span>
+                {% endif %}
+            </div>
+
+            <h3 style="font-size: 1.2rem; margin: 0.75rem 0 0.5rem;">{{ goal.title }}</h3>
+            <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1.25rem;">
+                Target: <strong style="color: var(--text-primary);">{{ goal.target_value }} {{ goal.unit }}</strong>
+                {% if goal.deadline %}
+                &bull; <i class="fa-regular fa-calendar"></i> {{ goal.deadline|date:"M d, Y" }}
+                {% endif %}
+            </p>
+
+            <!-- Progress Bar -->
+            <div class="progress-wrap" style="margin-bottom: 1.25rem;">
+                <div class="progress-header">
+                    <span style="color: var(--text-secondary); font-size: 0.82rem;">{{ goal.current_value }} / {{ goal.target_value }} {{ goal.unit }}</span>
+                    <span style="color: var(--accent-primary); font-weight: 700;">{{ goal.progress_percentage }}%</span>
+                </div>
+                <div class="progress-bar-track">
+                    <div class="progress-bar-fill" style="width: {{ goal.progress_percentage }}%;"></div>
+                </div>
+            </div>
+
+            {% if not goal.is_completed %}
+            <form method="POST" action="{% url 'goals:list' %}" style="display: flex; gap: 0.5rem; align-items: center;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update">
+                <input type="hidden" name="goal_id" value="{{ goal.id }}">
+                <input type="number" step="0.1" name="current_value" value="{{ goal.current_value }}" required class="form-control" style="width: 90px; padding: 0.5rem 0.75rem;">
+                <button type="submit" class="btn btn-outline btn-sm">Update {{ goal.unit }}</button>
+            </form>
+            {% else %}
+            <div class="goal-completed-banner">
+                <i class="fa-solid fa-trophy"></i> Goal Achieved! Amazing work!
+            </div>
+            {% endif %}
+        </div>
+        {% empty %}
+        <div class="glass-card" style="grid-column: 1 / -1;">
+            <div class="empty-state">
+                <i class="fa-solid fa-bullseye"></i>
+                <h3>No Goals Set Yet</h3>
+                <p>Create your first fitness goal above and start crushing it!</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

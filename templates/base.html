@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}FitNova | Premium Fitness Tracking{% endblock %}</title>
+    <meta name="description" content="Track workouts, nutrition, goals and get AI coaching with FitNova.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <a href="{% url 'dashboard:index' %}" class="brand">
+            <i class="fa-solid fa-fire-flame-curved"></i>
+            Fit<span>Nova</span>
+        </a>
+
+        <nav class="nav-menu">
+            <div class="nav-section-label">Main</div>
+            <a href="{% url 'dashboard:index' %}" class="nav-item {% if request.resolver_match.url_name == 'index' and request.resolver_match.app_name == 'dashboard' %}active{% endif %}">
+                <i class="fa-solid fa-chart-pie"></i> Dashboard
+            </a>
+            <a href="{% url 'workouts:list' %}" class="nav-item {% if request.resolver_match.app_name == 'workouts' %}active{% endif %}">
+                <i class="fa-solid fa-dumbbell"></i> Workouts
+            </a>
+            <a href="{% url 'nutrition:list' %}" class="nav-item {% if request.resolver_match.app_name == 'nutrition' %}active{% endif %}">
+                <i class="fa-solid fa-apple-whole"></i> Nutrition
+            </a>
+            <a href="{% url 'goals:list' %}" class="nav-item {% if request.resolver_match.app_name == 'goals' %}active{% endif %}">
+                <i class="fa-solid fa-bullseye"></i> Goals
+            </a>
+
+            <div class="nav-section-label">Tools</div>
+            <a href="{% url 'ai_assistant:chat' %}" class="nav-item {% if request.resolver_match.app_name == 'ai_assistant' %}active{% endif %}">
+                <i class="fa-solid fa-robot"></i> AI Coach
+            </a>
+        </nav>
+
+        <div class="user-profile">
+            <div class="avatar">{{ request.user.username|make_list|first|upper }}</div>
+            <div class="user-info">
+                <div class="name">{{ request.user.username }}</div>
+                <a href="{% url 'accounts:logout' %}"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="top-header">
+            <div>
+                <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+                <p class="page-subtitle">{% block page_subtitle %}Welcome back, {{ request.user.username }}!{% endblock %}</p>
+            </div>
+            <div class="header-actions">
+                <a href="{% url 'workouts:list' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Log Activity</a>
+            </div>
+        </header>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %}">
+                    <i class="fa-solid fa-{% if message.tags == 'error' %}triangle-exclamation{% else %}circle-check{% endif %}"></i>
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
