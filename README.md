@@ -1,3 +1,4 @@
+
 # 🌌 FitNova | The Ultimate AI-Powered Fitness & Nutrition Platform
 
 [![Django](https://img.shields.io/badge/Framework-Django%204.x%2F5.x-092E20?style=for-the-badge&logo=django&logoColor=white)](https://www.djangoproject.com/)
@@ -187,3 +188,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 <p align="center">
   Developed with ❤️ by Heer Limbachiya. Elevate your potential with <b>FitNova</b>.
 </p>
+=======
+# FItNova-the-ultimate-AI-fitness-platform
+Premium AI-powered fitness web app with Django, nutrition tracking, workouts, and smart coaching.
